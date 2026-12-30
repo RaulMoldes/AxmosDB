@@ -182,9 +182,9 @@ fn test_large_ops(num_blocks: usize) {
     // Random access reads
     for i in (0..num_blocks).rev() {
         file.seek(SeekFrom::Start((i * block_size) as u64)).unwrap();
-        let mut buf = vec![0u8; block_size];
-        file.read_exact(&mut buf).unwrap();
-        assert!(buf.iter().all(|&b| b == (i % 256) as u8));
+        let mut buf = aligned_buf!(block_size);
+        file.read_exact(buf.as_mut()).unwrap();
+        assert!(buf.data().iter().all(|&b| b == (i % 256) as u8));
     }
 }
 

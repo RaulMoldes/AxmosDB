@@ -11,9 +11,7 @@ repository = "https://github.com/RaulMoldes/AxmosDB"
 [dependencies]
 paste = "1.0.15"
 parking_lot = { version = "0.12.5", features = ["arc_lock"] }
-jemallocator = "0.5"
 lazy_static = "1.4"
-libc =  "0.2"
 regex = "1.12.2"
 axmos-derive = { path = "../axmos-derive/"}
 rand = "0.9.2"
@@ -22,6 +20,13 @@ murmur3 = "0.5"
 bytemuck = "1.24"
 indexmap = "2"
 rkyv = { version = "0.8", features = ["alloc"] }
+
+[target.'cfg(unix)'.dependencies]
+jemallocator = "0.5"
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [features]
 # Avoid flushing the database to disk `Database::flush()` automatically when dropped

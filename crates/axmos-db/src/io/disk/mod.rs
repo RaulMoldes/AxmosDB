@@ -6,9 +6,11 @@ pub mod windows;
 use std::{
     fs::{self, File, Metadata},
     io::{self, Read, Seek, Write},
-    os::{fd::AsRawFd, unix::prelude::RawFd},
     path::{Path, PathBuf},
 };
+
+#[cfg(unix)]
+use std::os::{fd::AsRawFd, unix::prelude::RawFd};
 
 /// Trait to obtain the file system block size.
 /// It is the job of the target platform to implement it.
@@ -162,6 +164,7 @@ impl Write for DBFile {
     }
 }
 
+#[cfg(unix)]
 impl AsRawFd for DBFile {
     fn as_raw_fd(&self) -> RawFd {
         self.f.as_raw_fd()
