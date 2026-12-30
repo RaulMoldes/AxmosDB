@@ -299,6 +299,22 @@ where
         }
     }
 
+    // SAFETY: `item` must point to `size` initialized bytes inside this page,
+    // and `offset + size` must not exceed the page bounds.
+    unsafe fn write_item_to_offset_overlapping(
+        &self,
+        offset: u64,
+        item: NonNull<Self::DataItemHeader>,
+        size: usize,
+    ) {
+        unsafe {
+            let dest = self.data.byte_add(offset as usize).cast::<u8>().as_ptr();
+
+            // `ptr::copy` is a `memmove`, so source and destination may overlap.
+            std::ptr::copy(item.cast::<u8>().as_ptr(), dest, size);
+        }
+    }
+
     unsafe fn item_at_offset(&self, offset: u64) -> NonNull<Self::DataItemHeader> {
         unsafe { self.data.byte_add(offset as usize).cast() }
     }
@@ -891,10 +907,9 @@ where
             // dereferencing the cell pointer should be safe as well.
             unsafe {
                 let cell = self.item_at_offset(offset as u64);
-                let cell_ref = CellRef::from_raw(cell);
-                let size = cell_ref.total_size();
-                destination_offset -= size as usize;
-                self.write_item_to_offset(destination_offset as u64, cell_ref);
+                let size = CellRef::from_raw(cell).total_size();
+                destination_offset -= size;
+                self.write_item_to_offset_overlapping(destination_offset as u64, cell, size);
             }
             self.slot_array_mut()[i] = destination_offset as u16;
         }

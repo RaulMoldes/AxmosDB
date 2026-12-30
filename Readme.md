@@ -2,6 +2,15 @@
 
 AxmosDB is an experimental relational database server written in Rust, designed to explore modern database internals with a clean, modular architecture. Unlike other toy-like database projects, AxmosDB was built from the beginning with the purpose of becoming a fully functional, productive database system. This goal required exploring the intrinsics of modern database systems in depth in order to take the best of each one.
 
+## Supported Platforms
+
+| Platform | Prebuilt binaries | Build from source |
+|----------|-------------------|-------------------|
+| Linux x86_64 | Yes | Yes |
+| Windows x86_64 (MSVC) | Yes, from 0.3.0 | Yes |
+
+See the [installation instructions](Install.md) to use the prebuilt binaries. To build from source on Windows you need [rustup](https://rustup.rs/) and the Visual Studio Build Tools with the "Desktop development with C++" workload. The nightly toolchain is selected by `rust-toolchain.toml`. See [building on Windows](Install.md#windows-build-from-source) for details.
+
 ## Quick Start
 
 ### Release run
@@ -150,6 +159,8 @@ There are basically two approaches to developing a database storage system.
 Option A is to rely on the OS cache, as PostgreSQL used to do (although they are moving away from it). Option B is to force all writes to disk using Direct I/O. This is preferred since you want to make sure every single bit of information is on disk once you tell the client that is the case.
 
 On Linux systems, Direct I/O can be achieved via the `O_DIRECT` flag, which must be set when the file is opened. `O_DIRECT` forces all memory blocks to be aligned to the filesystem block size (both size and address), which is one of the main reasons why fixed-size pages are used in databases.
+
+On Windows, the equivalent is the `FILE_FLAG_NO_BUFFERING` flag, which imposes similar alignment requirements. The platform-specific code lives in `crates/axmos-db/src/io/disk`. The global memory allocator also differs: Linux builds use jemalloc, while Windows builds use the system allocator.
 
 ---
 

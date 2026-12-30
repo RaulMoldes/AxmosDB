@@ -131,6 +131,15 @@ pub(crate) trait ComposedBuffer: Buffer {
         item: impl Writable<Header = Self::DataItemHeader>,
     );
 
+    /// Moves an item of `size` bytes, already stored in this buffer, to `offset`.
+    /// Unlike [`Self::write_item_to_offset`], the old and new positions may overlap.
+    unsafe fn write_item_to_offset_overlapping(
+        &self,
+        offset: u64,
+        item: NonNull<Self::DataItemHeader>,
+        size: usize,
+    );
+
     /// Get a cell at a given offset in the page.
     unsafe fn item_at_offset<'a>(&self, offset: u64) -> NonNull<Self::DataItemHeader>;
 }
