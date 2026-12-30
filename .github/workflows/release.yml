@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  # Builds and tests without publishing.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - "**/Cargo.toml"
+      - Cargo.lock
+      - rust-toolchain.toml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Older Ubuntu image so the binaries also run on older glibc versions.
+          - os: ubuntu-22.04
+            platform: linux-x86_64
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            platform: windows-x86_64
+            target: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      TARGET: ${{ matrix.target }}
+      # Link the C runtime statically: no Visual C++ Redistributable needed.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Check version
+        run: |
+          version=$(cargo pkgid -p axmosdb | sed 's/.*[#@]//')
+          client_version=$(cargo pkgid -p axmos-client | sed 's/.*[#@]//')
+          if [[ "$client_version" != "$version" ]]; then
+            echo "::error::axmos-client is $client_version but axmosdb is $version"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match crate version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Build
+        run: cargo build --workspace --release --locked --target "$TARGET"
+
+      - name: Package
+        run: |
+          exe=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then exe=".exe"; fi
+          mkdir -p dist
+          for bin in axmos-server axmos-client; do
+            name="$bin-v$VERSION-$PLATFORM"
+            mkdir -p "staging/$name"
+            cp "target/$TARGET/release/$bin$exe" Readme.md LICENSE.txt "staging/$name/"
+            if [[ "$RUNNER_OS" == "Windows" ]]; then
+              (cd staging && 7z a "../dist/$name.zip" "$name")
+            else
+              tar -czf "dist/$name.tar.gz" -C staging "$name"
+            fi
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Create draft release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Create checksums
+        working-directory: dist
+        run: sha256sum axmos-* > checksums.txt
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --title "AxmosDB $GITHUB_REF_NAME"
+          --draft --generate-notes --verify-tag

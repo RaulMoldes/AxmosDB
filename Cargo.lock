@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "axmos-client"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "axmosdb",
 ]
@@ -30,7 +30,7 @@ dependencies = [
 
 [[package]]
 name = "axmosdb"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "axmos-derive",
  "bytemuck",

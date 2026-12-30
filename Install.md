@@ -1,30 +1,114 @@
 # AxmosDB Installation Guide
 
-This guide explains how to download, install, and run AxmosDB from the official GitHub releases.
+This guide explains how to download, install, and run AxmosDB from the official GitHub releases, on [Windows](#windows-prebuilt-binaries) or [Linux](#linux-prebuilt-binaries). On Windows you can also [build it from source](#windows-build-from-source).
 
 ## System Requirements
 
-- Linux x86_64 (other platforms coming soon)
-- No additional dependencies required (statically linked binaries)
+- Windows x86_64: no additional dependencies required
+- Linux x86_64: glibc 2.35 or later (for example, Ubuntu 22.04 or later)
 
-## Download
+## Windows (prebuilt binaries)
+
+Windows binaries are available starting with version 0.3.0.
+
+### Download
+
+Download the latest release from [GitHub Releases](https://github.com/RaulMoldes/AxmosDB/releases), or run in PowerShell:
+
+```powershell
+$release = "https://github.com/RaulMoldes/AxmosDB/releases/download/v0.3.0"
+
+curl.exe -LO "$release/axmos-server-v0.3.0-windows-x86_64.zip"
+curl.exe -LO "$release/axmos-client-v0.3.0-windows-x86_64.zip"
+curl.exe -LO "$release/checksums.txt"
+```
+
+### Verify Downloads (Optional)
+
+Compare the hashes of the downloaded files with the ones in `checksums.txt`:
+
+```powershell
+Get-FileHash axmos-*.zip -Algorithm SHA256 | Format-List Path, Hash
+Get-Content checksums.txt
+```
+
+### Extract
+
+```powershell
+Expand-Archive axmos-server-v0.3.0-windows-x86_64.zip -DestinationPath .
+Expand-Archive axmos-client-v0.3.0-windows-x86_64.zip -DestinationPath .
+```
+
+### Run
+
+Start the server:
+
+```powershell
+.\axmos-server-v0.3.0-windows-x86_64\axmos-server.exe -p 5432
+```
+
+Then connect from a second terminal:
+
+```powershell
+.\axmos-client-v0.3.0-windows-x86_64\axmos-client.exe -p 5432
+```
+
+The binaries are not code-signed, so Windows SmartScreen may warn you about files downloaded with a browser. The server listens on all network interfaces, so Windows Firewall may also ask you to allow access the first time.
+
+The server options, client options and client commands described below are the same on Windows. The troubleshooting and uninstallation commands are for Linux.
+
+## Windows (build from source)
+
+### Prerequisites
+
+- [Git](https://git-scm.com/download/win)
+- [rustup](https://rustup.rs/), for example with `winget install Rustlang.Rustup`
+- Visual Studio Build Tools with the "Desktop development with C++" workload (MSVC compiler and Windows SDK)
+
+Open a new terminal after installing rustup so that `cargo` is on your `PATH`. You do not need to choose a toolchain: `rust-toolchain.toml` selects nightly.
+
+### Build
+
+```powershell
+git clone https://github.com/RaulMoldes/AxmosDB.git
+cd AxmosDB
+cargo build --release --workspace
+```
+
+### Run
+
+Start the server:
+
+```powershell
+.\target\release\axmos-server.exe -p 5432
+```
+
+Then connect from a second terminal:
+
+```powershell
+.\target\release\axmos-client.exe -p 5432
+```
+
+## Linux (prebuilt binaries)
+
+### Download
 
 Download the latest release from [GitHub Releases](https://github.com/RaulMoldes/AxmosDB/releases).
 
-For version 0.1.0 on Linux x86_64:
+For version 0.3.0 on Linux x86_64:
 
 ```bash
 # Download server
-curl -LO https://github.com/RaulMoldes/AxmosDB/releases/download/v0.1.0/axmos-server-v0.1.0-linux-x86_64.tar.gz
+curl -LO https://github.com/RaulMoldes/AxmosDB/releases/download/v0.3.0/axmos-server-v0.3.0-linux-x86_64.tar.gz
 
 # Download client
-curl -LO https://github.com/RaulMoldes/AxmosDB/releases/download/v0.1.0/axmos-client-v0.1.0-linux-x86_64.tar.gz
+curl -LO https://github.com/RaulMoldes/AxmosDB/releases/download/v0.3.0/axmos-client-v0.3.0-linux-x86_64.tar.gz
 
 # Download checksums
-curl -LO https://github.com/RaulMoldes/AxmosDB/releases/download/v0.1.0/checksums.txt
+curl -LO https://github.com/RaulMoldes/AxmosDB/releases/download/v0.3.0/checksums.txt
 ```
 
-## Verify Downloads (Optional)
+### Verify Downloads (Optional)
 
 Verify the integrity of downloaded files using SHA256 checksums:
 
@@ -36,28 +120,28 @@ sha256sum -c checksums.txt --ignore-missing
 Or manually:
 
 ```bash
-sha256sum axmos-server-v0.1.0-linux-x86_64.tar.gz
-sha256sum axmos-client-v0.1.0-linux-x86_64.tar.gz
+sha256sum axmos-server-v0.3.0-linux-x86_64.tar.gz
+sha256sum axmos-client-v0.3.0-linux-x86_64.tar.gz
 # Compare output with checksums.txt
 ```
 
-## Installation
+### Installation
 
 Extract the binaries:
 
 ```bash
 # Extract server
-tar -xzf axmos-server-v0.1.0-linux-x86_64.tar.gz
+tar -xzf axmos-server-v0.3.0-linux-x86_64.tar.gz
 
 # Extract client
-tar -xzf axmos-client-v0.1.0-linux-x86_64.tar.gz
+tar -xzf axmos-client-v0.3.0-linux-x86_64.tar.gz
 ```
 
 Optionally, move binaries to a directory in your PATH:
 
 ```bash
-sudo mv axmos-server-v0.1.0-linux-x86_64/axmos-server /usr/local/bin/
-sudo mv axmos-client-v0.1.0-linux-x86_64/axmos-client /usr/local/bin/
+sudo mv axmos-server-v0.3.0-linux-x86_64/axmos-server /usr/local/bin/
+sudo mv axmos-client-v0.3.0-linux-x86_64/axmos-client /usr/local/bin/
 ```
 
 ## Running the Server
@@ -65,7 +149,7 @@ sudo mv axmos-client-v0.1.0-linux-x86_64/axmos-client /usr/local/bin/
 Start the server with default settings (port 5432):
 
 ```bash
-./axmos-server-v0.1.0-linux-x86_64/axmos-server
+./axmos-server-v0.3.0-linux-x86_64/axmos-server
 ```
 
 Or if installed to PATH:
@@ -119,7 +203,7 @@ axmos-server -p 5432 --cache-size 20000 --page-size 8192
 Connect to a running server:
 
 ```bash
-./axmos-client-v0.1.0-linux-x86_64/axmos-client
+./axmos-client-v0.3.0-linux-x86_64/axmos-client
 ```
 
 Or if installed to PATH:
@@ -261,7 +345,7 @@ sudo rm /usr/local/bin/axmos-client
 Remove downloaded archives:
 
 ```bash
-rm -rf axmos-server-v0.1.0-linux-x86_64*
-rm -rf axmos-client-v0.1.0-linux-x86_64*
+rm -rf axmos-server-v0.3.0-linux-x86_64*
+rm -rf axmos-client-v0.3.0-linux-x86_64*
 rm checksums.txt
 ```
